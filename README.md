@@ -1,125 +1,99 @@
-# FounderMatch - Tinder for Startup Founders
+﻿# FounderMatch
 
-A beautiful, ML-based matching platform for startup founders to connect with each other. Built with React, Node.js, Express, and MongoDB.
+FounderMatch helps startup founders find collaborators through professional profiles, private like/pass decisions, and mutual-interest matches. It is for people who want to compare interests and complementary skills before starting a conversation. A match unlocks email contact; the app does not pretend to provide chat or AI.
 
-## Features
+## Functionality
 
-- 🎯 **ML-Based Matching Algorithm**: Intelligent matching based on industry, stage, skills, location, and preferences
-- 💫 **Beautiful Tinder-like UI**: Swipe cards with smooth animations
-- 🔐 **Authentication**: Secure JWT-based authentication
-- 💬 **Matches System**: View and manage your matches
-- 👤 **Profile Management**: Complete profile customization
-- 🎨 **Modern Design**: Gradient backgrounds, smooth animations, and responsive layout
+- Register, sign in, restore a session, and revoke it on sign-out.
+- Edit a professional profile and private discovery preferences.
+- Filter by industry/stage, browse ranked batches, and record private decisions.
+- See mutual matches and open an email introduction.
+- Accessible labeled forms, mobile layouts, explicit loading/errors, and retryable failed decisions.
 
-## Tech Stack
+## Architecture and choices
 
-### Backend
-- Node.js & Express
-- MongoDB with Mongoose
-- JWT Authentication
-- Socket.IO for real-time features
-- Custom ML matching algorithm
+React and TypeScript handle routes, form drafts, and session UI. Vite builds static assets. Express serves the API and production assets from one origin. Shared Zod schemas validate writes. The MongoDB driver exposes explicit queries without a second model-validation layer.
 
-### Frontend
-- React 18
-- React Router
-- React Spring & Framer Motion for animations
-- Axios for API calls
-- Modern CSS with gradients and animations
+MongoDB is retained from the prototype to preserve account identities and data. Each unordered founder pair has one relationship document: both decisions and the derived match state update atomically. Revocable opaque sessions use HttpOnly cookies; no JWT secret or browser token storage is needed. Matching is a documented weighted heuristic, not machine learning.
 
-## Installation
-
-1. **Install dependencies:**
-   ```bash
-   npm run install-all
-   ```
-
-2. **Set up environment variables:**
-   Create a `.env` file in the root directory:
-   ```
-   PORT=5000
-   MONGODB_URI=mongodb://localhost:27017/founder-tinder
-   JWT_SECRET=your-super-secret-jwt-key-change-in-production
-   CLIENT_URL=http://localhost:3000
-   ```
-
-3. **Start MongoDB:**
-   Make sure MongoDB is running on your system. If you don't have MongoDB installed, you can use MongoDB Atlas (cloud) or install it locally.
-
-4. **Run the application:**
-   ```bash
-   npm run dev
-   ```
-   This will start both the backend server (port 5000) and frontend (port 3000).
-
-## Usage
-
-1. **Register/Login**: Create an account or login with existing credentials
-2. **Complete Profile**: Add your startup details, skills, and what you're looking for
-3. **Start Swiping**: Swipe right to like, left to pass
-4. **View Matches**: See all your matches in the matches section
-5. **Connect**: When you match, you can view their profile and connect!
-
-## Matching Algorithm
-
-The ML-based matching algorithm considers:
-- **Industry Compatibility** (25%): Same or complementary industries score higher
-- **Stage Alignment** (20%): Founders at similar stages match better
-- **Skills Complementarity** (20%): Complementary skills score higher than duplicates
-- **Location Proximity** (15%): Same city/country preferred but not required
-- **Looking For Compatibility** (20%): Matching needs (co-founder, mentor, etc.)
-
-## Project Structure
-
-```
-planner3/
-├── server/
-│   ├── index.js              # Express server
-│   ├── models/
-│   │   └── Founder.js        # Founder model
-│   ├── routes/
-│   │   ├── auth.js           # Authentication routes
-│   │   ├── founders.js       # Founder routes
-│   │   └── matches.js        # Match routes
-│   ├── utils/
-│   │   └── matchingAlgorithm.js  # ML matching logic
-│   └── socket.js             # Socket.IO setup
-├── client/
-│   ├── src/
-│   │   ├── components/       # React components
-│   │   ├── context/          # Auth context
-│   │   └── App.js            # Main app component
-│   └── public/
-└── package.json
+```mermaid
+flowchart LR
+  Browser["React browser app"] -->|same-origin JSON + cookie| API["Express: validation and authorization"]
+  API --> Services["Profile, discovery and decision services"]
+  Services --> Mongo["MongoDB: founders, relationships, sessions"]
+  API --> Static["Built static assets"]
 ```
 
-## API Endpoints
+## Repository
 
-### Authentication
-- `POST /api/auth/register` - Register new user
-- `POST /api/auth/login` - Login
-- `GET /api/auth/me` - Get current user
+| Path       | Responsibility                                                            |
+| ---------- | ------------------------------------------------------------------------- |
+| client/src | Routes, session provider, API client, shared card and styles              |
+| shared     | Runtime contracts, derived TypeScript types, stage constants              |
+| server     | HTTP application, sessions, services, scoring, persistence and migrations |
+| tests      | Domain, real MongoDB/HTTP integration, and browser journeys               |
+| scripts    | Browser-test server and bundle measurement                                |
+| docs       | Audit, architecture, deployment, measurements and interview guide         |
 
-### Founders
-- `GET /api/founders/discover` - Get potential matches
-- `GET /api/founders/:id` - Get founder by ID
-- `PUT /api/founders/profile` - Update profile
+## Local setup
 
-### Matches
-- `POST /api/matches/like/:id` - Like a founder
-- `POST /api/matches/dislike/:id` - Dislike a founder
-- `GET /api/matches` - Get all matches
+Use Node.js 22.14+ (Node 22 LTS is used in CI and Docker), npm, and Docker or MongoDB 7+.
 
-## Future Enhancements
+```sh
+npm ci
+cp .env.example .env
+docker compose up -d db
+npm run db:migrate
+npm run dev
+```
 
-- Real-time chat functionality
-- Advanced filtering options
-- Profile image upload
-- Email notifications for matches
-- Analytics dashboard
-- Mobile app version
+Open **http://localhost:3000**. The API listens on port 5000; Vite proxies API requests. In PowerShell, use `Copy-Item .env.example .env`; if PowerShell blocks npm scripts, invoke `npm.cmd`.
 
-## License
+If using an existing MongoDB installation, skip Compose and set its URI in .env. Database connection failures stop startup. There is no temporary-database fallback.
 
-MIT
+Optional fixtures: set DEMO_PASSWORD to at least 12 characters, then run `npm run db:seed`. Four clearly fictional accounts are created, including `aarav@example.test` and `maya@example.test`. Existing accounts are unchanged; seeding never resets their password. Production seeding is disabled.
 
+## Environment
+
+| Variable              | Meaning                                                                                                       |
+| --------------------- | ------------------------------------------------------------------------------------------------------------- |
+| MONGODB_URI           | Required durable MongoDB URI including database name                                                          |
+| APP_ORIGIN            | Exact browser origin, no path/trailing slash; defaults to http://localhost:3000; HTTPS required in production |
+| NODE_ENV              | development (default), test, or production; controls secure cookie/HSTS behavior                              |
+| PORT                  | API port; defaults to 5000                                                                                    |
+| TRUST_PROXY           | 0 (default), or 1 only behind exactly one trusted reverse proxy                                               |
+| DEMO_PASSWORD         | Optional; required only for development fixture seeding                                                       |
+| MONGOMS_SYSTEM_BINARY | Optional test-only path to an installed mongod binary                                                         |
+
+The production app and API must share an origin. Restrict backend ingress to the trusted proxy when TRUST_PROXY=1. Never commit .env.
+
+## Commands and verification
+
+```sh
+npm run format:check
+npm run lint
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:e2e
+npm audit
+```
+
+`npm run check` runs formatting, lint, type checks, domain/integration tests and production build. Browser tests use their own temporary database and server on port 5100; they do not touch .env's database. They require a built client and Chromium. MongoDB test binaries download on first use unless MONGOMS_SYSTEM_BINARY is supplied.
+
+For a local production-bundle preview, set APP_ORIGIN=http://localhost:5000 while keeping NODE_ENV=development, then run `npm run build` and `npm start`. Production deployments require HTTPS and NODE_ENV=production.
+
+## Database and deployment
+
+Run `npm run db:migrate` before startup. For prototype data, stop the old application and take a backup first. The migration normalizes profiles/emails, repairs unhashed legacy seed passwords, and converts relationship arrays into unique pair documents. It preserves founder IDs. Read the exact compatibility and rollback notes in [architecture](docs/architecture.md).
+
+[Deployment instructions](docs/deployment.md) cover the container image, migration release step, durable MongoDB, HTTPS proxy, health checks, backup and rollback. Nothing has been deployed to a public service by this repository change.
+
+## Engineering evidence
+
+See [audit](docs/audit.md), [architecture and decisions](docs/architecture.md), [performance measurements](docs/performance.md), and [rebuild report and interview guide](docs/rebuild-report.md). CI checks installation, formatting, lint, types, tests, browser journeys, dependency advisories and the container build.
+
+## Limits
+
+This is a single-instance application with process-local rate limits. Discovery ranks within batches, not globally. Decisions are final; there is no undo/unmatch. There is no email verification, password recovery, account deletion, moderation or chat. Those are product work before a broad public launch. A controlled demo can be deployed with the documented configuration; no production traffic or scalability claims are made.

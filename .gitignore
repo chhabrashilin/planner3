@@ -1,9 +1,17 @@
 node_modules/
 client/node_modules/
 .env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
 .DS_Store
 *.log
 dist/
 build/
 client/build/
+.local/
+test-results/
+playwright-report/
 

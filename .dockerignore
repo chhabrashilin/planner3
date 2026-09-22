@@ -1,0 +1,14 @@
+.git
+node_modules
+client/node_modules
+client/build
+dist
+.env
+.env.*
+!.env.example
+.local
+test-results
+playwright-report
+docs
+tests
+
